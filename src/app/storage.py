@@ -8,7 +8,7 @@
 
 from datetime import UTC, datetime
 
-from app.models import Item, ItemCreate
+from app.models import Item, ItemCreate, ItemUpdate
 
 
 class ItemStorage:
@@ -31,6 +31,14 @@ class ItemStorage:
 
     def get(self, item_id: int) -> Item | None:
         return self._items.get(item_id)
+
+    def update(self, item_id: int, payload: ItemUpdate) -> Item | None:
+        item = self._items.get(item_id)
+        if item is None:
+            return None
+        updated = item.model_copy(update=payload.model_dump(exclude_none=True))
+        self._items[item_id] = updated
+        return updated
 
     def clear(self) -> None:
         self._items.clear()
