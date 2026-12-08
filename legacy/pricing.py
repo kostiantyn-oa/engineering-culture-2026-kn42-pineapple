@@ -11,14 +11,16 @@ BULK_DISCOUNT = 0.05
 MEDIUM_ORDER_THRESHOLD = 500
 LARGE_ORDER_THRESHOLD = 1000
 
-REGULAR_MEDIUM_DISCOUNT = 0.05
-REGULAR_LARGE_DISCOUNT = 0.1
-VIP_MEDIUM_DISCOUNT = 0.1
-VIP_LARGE_DISCOUNT = 0.15
-STAFF_MEDIUM_DISCOUNT = 0.15
-STAFF_LARGE_DISCOUNT = 0.2
+# Знижка за типом клієнта: (знижка від суми понад 500, знижка від суми понад 1000).
+CUSTOMER_DISCOUNTS = {
+    "regular": (0.05, 0.1),
+    "vip": (0.1, 0.15),
+    "staff": (0.15, 0.2),
+}
 
+WELCOME_PROMO = "WELCOME"
 WELCOME_DISCOUNT = 0.05
+SPRING_PROMO = "SPRING"
 SPRING_MIN_TOTAL = 300
 SPRING_DISCOUNT = 50
 
@@ -28,52 +30,61 @@ ABROAD_DELIVERY = 150
 ABROAD_DELIVERY_ABOVE_THRESHOLD = 100
 
 
-def calculate_order_total(items, customer_type, promo_code, region):
+def apply_percent_discount(amount, rate):
+    return amount - amount * rate
+
+
+def line_total(item):
+    """Сума позиції з оптовою знижкою; позиції з нульовою ціною чи кількістю дають 0."""
+    if item["quantity"] <= 0 or item["price"] <= 0:
+        return 0
+    line = item["price"] * item["quantity"]
+    if item["quantity"] >= BULK_QUANTITY:
+        line = apply_percent_discount(line, BULK_DISCOUNT)
+    return line
+
+
+def customer_discounted(total, customer_type):
+    rates = CUSTOMER_DISCOUNTS.get(customer_type)
+    if rates is None:
+        return total
+    medium_rate, large_rate = rates
+    if total > LARGE_ORDER_THRESHOLD:
+        return apply_percent_discount(total, large_rate)
+    if total > MEDIUM_ORDER_THRESHOLD:
+        return apply_percent_discount(total, medium_rate)
+    return total
+
+
+def promo_discounted(total, promo_code):
+    if promo_code == WELCOME_PROMO:
+        total = apply_percent_discount(total, WELCOME_DISCOUNT)
+    if promo_code == SPRING_PROMO and total > SPRING_MIN_TOTAL:
+        total = total - SPRING_DISCOUNT
+    return total
+
+
+def delivery_cost(total, region):
+    if region == "local":
+        return 0
+    free_delivery = total > FREE_DELIVERY_THRESHOLD
+    if region == "national":
+        return 0 if free_delivery else NATIONAL_DELIVERY
+    return ABROAD_DELIVERY_ABOVE_THRESHOLD if free_delivery else ABROAD_DELIVERY
+
+
+def items_total(items):
+    # Додаємо позиції по черзі, а не через sum(): sum() рахує флоати
+    # інакше, і копійки в підсумку могли б розійтись зі старою версією.
     total = 0
     for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= BULK_QUANTITY:
-                    line = line - line * BULK_DISCOUNT
-                total = total + line
+        total = total + line_total(item)
+    return total
 
-    if customer_type == "regular":
-        if total > LARGE_ORDER_THRESHOLD:
-            total = total - total * REGULAR_LARGE_DISCOUNT
-        elif total > MEDIUM_ORDER_THRESHOLD:
-            total = total - total * REGULAR_MEDIUM_DISCOUNT
-    elif customer_type == "vip":
-        if total > LARGE_ORDER_THRESHOLD:
-            total = total - total * VIP_LARGE_DISCOUNT
-        elif total > MEDIUM_ORDER_THRESHOLD:
-            total = total - total * VIP_MEDIUM_DISCOUNT
-    elif customer_type == "staff":
-        if total > LARGE_ORDER_THRESHOLD:
-            total = total - total * STAFF_LARGE_DISCOUNT
-        elif total > MEDIUM_ORDER_THRESHOLD:
-            total = total - total * STAFF_MEDIUM_DISCOUNT
 
-    if promo_code == "WELCOME":
-        total = total - total * WELCOME_DISCOUNT
-    if promo_code == "SPRING":
-        if total > SPRING_MIN_TOTAL:
-            total = total - SPRING_DISCOUNT
-
-    if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > FREE_DELIVERY_THRESHOLD:
-            delivery = 0
-        else:
-            delivery = NATIONAL_DELIVERY
-    else:
-        if total > FREE_DELIVERY_THRESHOLD:
-            delivery = ABROAD_DELIVERY_ABOVE_THRESHOLD
-        else:
-            delivery = ABROAD_DELIVERY
-
-    total = total + delivery
-    if total < 0:
-        total = 0
-    return round(total, 2)
+def calculate_order_total(items, customer_type, promo_code, region):
+    total = items_total(items)
+    total = customer_discounted(total, customer_type)
+    total = promo_discounted(total, promo_code)
+    total = total + delivery_cost(total, region)
+    return round(max(total, 0), 2)
