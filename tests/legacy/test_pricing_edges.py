@@ -65,7 +65,7 @@ def test_item_with_negative_price_is_ignored():
 
 
 def test_single_item_with_quantity_one_costs_its_price():
-    assert total(one(70)) == 71
+    assert total(one(70)) == 70
 
 
 def test_several_items_are_summed():
