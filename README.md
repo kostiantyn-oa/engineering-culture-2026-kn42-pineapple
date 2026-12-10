@@ -1,3 +1,5 @@
+[![CI](https://github.com/kostiantyn-oa/engineering-culture-2026-kn42-pineapple/actions/workflows/ci.yml/badge.svg)](https://github.com/kostiantyn-oa/engineering-culture-2026-kn42-pineapple/actions/workflows/ci.yml)
+
 # Бюро знахідок
 
 Невеликий веб-сервіс для обліку загублених і знайдених речей. Працівник бюро
