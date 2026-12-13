@@ -1,0 +1,3 @@
+fastapi==0.165.2
+python-dotenv==1.2.4
+uvicorn[standard]==0.55.0
