@@ -44,17 +44,17 @@ make run
 curl http://127.0.0.1:8000/health
 ```
 
-Очікувана відповідь: `{"status":"ok","version":"0.1.0"}`.
+Очікувана відповідь: `{"status":"ok","version":"0.1.1"}`.
 
 ## Запуск з релізу
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/kostiantyn-oa/engineering-culture-2026-kn42-pineapple:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/kostiantyn-oa/engineering-culture-2026-kn42-pineapple:v0.1.1
 ```
 
 Образ береться з реєстру GHCR без авторизації. На Mac з Apple Silicon після
 `run` додайте `--platform linux/amd64`. Перевірка:
-`curl http://127.0.0.1:8000/health`, у відповіді `"version": "0.1.0"`.
+`curl http://127.0.0.1:8000/health`, у відповіді `"version": "0.1.1"`.
 
 ## Як працювати зі знахідками
 
