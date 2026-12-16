@@ -2,7 +2,7 @@
 
 ## Статус
 
-Прийнято, https://github.com/kostiantyn-oa/engineering-culture-2026-kn42-pineapple/pull/НОМЕР_PR
+Прийнято, https://github.com/kostiantyn-oa/engineering-culture-2026-kn42-pineapple/pull/55
 
 ## Контекст
 
