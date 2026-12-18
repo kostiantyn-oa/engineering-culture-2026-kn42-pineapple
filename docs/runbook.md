@@ -87,6 +87,47 @@ docker logs --tail 50 bz
 - у відповіді `/summary` код 503: не задано `INTERNAL_API_KEY`;
 - у відповіді `/summary` код 401: ключ у заголовку `X-Internal-Key` не збігається.
 
+## Сервіс віддає 500
+
+Ознаки: клієнти бачать 500, у логу є рядки з `"level": "error"`, у `/metrics`
+росте `errors_total`. Приклад: інцидент 2026-12-18, кожен третій `GET /items`
+відповідав 500 через 90 секунд після старту
+([постмортем](postmortems/2026-12-18-items-500.md)).
+
+Спершу зупинити шкоду, причину шукати потім. Команди для `service.log`:
+
+```bash
+curl http://127.0.0.1:8000/metrics
+grep '"status": 500' service.log | head -1
+grep -c '"status": 500' service.log
+grep -B2 -A12 'Exception in ASGI application' service.log | head -40
+```
+
+Перший рядок з 500 дає час початку і шлях, поле `error` у ньому це клас винятку,
+а трасування нижче в тому самому файлі називає файл і рядок. У PowerShell перший
+рядок з 500 це
+`Select-String -Path service.log -Pattern '"status": 500' | Select-Object -First 1`.
+
+Якщо помилки почалися після останнього злиття, відкотити його pull request, бо
+прямий push у `main` захист не пропустить:
+
+```bash
+git log --oneline -5 main
+git revert --no-edit <хеш коміту>
+```
+
+Перевірити відновлення. Прогін довший за 90 секунд, бо цей клас помилок може
+проявлятися лише після того, як сервіс попрацював:
+
+```bash
+python tools/healthcheck.py http://127.0.0.1:8000
+python tools/load.py --seconds 120
+```
+
+Нуль від `healthcheck.py` і жодного рядка 500 у звіті навантаження означають, що
+сервіс відновлений. Після цього записати час початку, виявлення і відновлення в
+`docs/postmortems/`.
+
 ## Як відкотити реліз
 
 Докладно, з прикладом і часом: [rollback.md](rollback.md). З чого починається
