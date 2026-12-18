@@ -5,12 +5,13 @@ from fastapi import FastAPI, HTTPException
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
+from app.observability import install, log_event
 from app.storage import storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+install(app)
 app.include_router(summary_router)
 
 
@@ -35,7 +36,7 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event("item.created", item_id=item.id)
     return item
 
 
