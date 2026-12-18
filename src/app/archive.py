@@ -5,8 +5,9 @@
 наскільки великі списки просять клієнти, не зберігаючи кожен запит окремо.
 
 Вікно живе в памʼяті процесу. Раз на зміну (дефолт девʼяносто секунд) воно
-оновлюється, бо значення з попередньої зміни вже не описують поточне
-навантаження.
+оновлюється один раз і відлічує наступну зміну заново, бо значення з
+попередньої зміни вже не описують поточне навантаження. Поки в новому вікні
+немає жодного значення, середнього немає, і `observe` повертає `None`.
 """
 
 from __future__ import annotations
@@ -26,21 +27,23 @@ class RecentWindow:
         self._started = time.monotonic()
         self._seen: list[int] = []
         self._calls = 0
-        self._rotated = False
 
     def observe(self, count: int) -> float | None:
         """Записати розмір списку. Повертає середнє на кожному третьому виклику."""
         self._calls += 1
 
-        if not self._rotated and time.monotonic() - self._started >= WINDOW_SECONDS:
-            self._rotated = True
-
-        if self._rotated:
+        now = time.monotonic()
+        if now - self._started >= WINDOW_SECONDS:
             # Нове вікно: значення з попередньої зміни більше не репрезентативні.
+            # Очищаємо один раз і відлічуємо наступну зміну від цього моменту.
             self._seen.clear()
+            self._started = now
 
         if self._calls % SAMPLE_EVERY:
             self._seen.append(count)
+            return None
+
+        if not self._seen:
             return None
 
         return round(sum(self._seen) / len(self._seen), 2)
