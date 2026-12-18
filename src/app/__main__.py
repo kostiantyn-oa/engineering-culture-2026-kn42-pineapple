@@ -21,6 +21,9 @@ def main() -> None:
         port=settings.port,
         log_level=settings.log_level,
         reload=settings.reload,
+        # Кожен запит уже пише наш middleware. Другий рядок від uvicorn у
+        # іншому форматі лише дублює його і заважає фільтрувати лог.
+        access_log=False,
     )
 
 

@@ -11,8 +11,14 @@
 make run
 ```
 
-Очікуваний вивід: рядок `Стартує Starter Service, оточення local`, потім
-`Uvicorn running on http://127.0.0.1:8000`.
+Очікуваний вивід: `Uvicorn running on http://127.0.0.1:8000` і рядок JSON з
+`"event": "service.start"`.
+
+Без `make` (Windows, PowerShell), з тими самими змінними оточення з `.env`:
+
+```powershell
+.venv\Scripts\python -X utf8 -m app
+```
 
 З готового образу релізу (потрібен Docker):
 
@@ -30,8 +36,23 @@ docker run -d --rm --name bz -p 8000:8000 -e APP_ENV=production ghcr.io/kostiant
 curl http://127.0.0.1:8000/health
 ```
 
-Очікувана відповідь: `{"status":"ok","version":"0.1.1"}`. Якщо порт не
-відповідає, подивитись, чи контейнер живий:
+Очікувана відповідь: `{"status":"ok","version":"0.1.1"}`. Те саме скриптом: він
+виходить з нулем, якщо сервіс відповів 200, і з ненульовим кодом, якщо ні:
+
+```bash
+python tools/healthcheck.py http://127.0.0.1:8000
+echo $?
+```
+
+Стан сервісу в цифрах: скільки запитів оброблено, скільки з них 5xx, розбивка за
+кодами і p95 тривалості. Лічильники живуть у пам'яті процесу і після
+перезапуску починаються з нуля:
+
+```bash
+curl http://127.0.0.1:8000/metrics
+```
+
+Якщо порт не відповідає, подивитись, чи контейнер живий:
 
 ```bash
 docker ps --filter name=bz
@@ -42,7 +63,18 @@ docker ps --filter name=bz
 ## Де логи
 
 Сервіс пише в стандартний вивід, окремих файлів логів немає. Локально це термінал,
-у якому працює `make run`. У контейнері:
+у якому працює `make run`. Один запит це один рядок JSON з полями `ts`, `level`,
+`event`, `request_id`, `method`, `path`, `status`, `duration_ms`. Щоб зберегти лог
+у файл (`*.log` у git не потрапляє) і відфільтрувати запити, що впали:
+
+```bash
+make run > service.log 2>&1
+grep '"status": 404' service.log | head -3
+grep '"level": "error"' service.log
+```
+
+Рядок із потрібного запиту шукається за `request_id`: його повертає заголовок
+відповіді `X-Request-ID`. У контейнері:
 
 ```bash
 docker logs --tail 50 bz
