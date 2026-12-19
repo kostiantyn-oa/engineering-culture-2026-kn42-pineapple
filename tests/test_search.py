@@ -48,6 +48,24 @@ def test_empty_query_returns_full_list():
     assert len(response.json()) == 4
 
 
+@pytest.mark.parametrize("query", [" ", "   "])
+def test_blank_query_returns_full_list(query):
+    _seed()
+
+    response = client.get("/items", params={"q": query})
+
+    assert response.status_code == 200
+    assert len(response.json()) == 4
+
+
+def test_spaces_around_query_are_ignored():
+    _seed()
+
+    response = client.get("/items", params={"q": "  шарф "})
+
+    assert _titles(response) == sorted(SCARVES)
+
+
 def test_search_without_matches_returns_empty_list():
     _seed()
 
