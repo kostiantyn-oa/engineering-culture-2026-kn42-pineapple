@@ -148,7 +148,7 @@ workflow «CI».
 ## Документація
 
 - Сайт документації: https://kostiantyn-oa.github.io/engineering-culture-2026-kn42-pineapple/
-- Тека [docs/](docs/): runbook, ADR, безпека, відкат релізу, опис пайплайна.
+- Тека [docs/](docs/): runbook, ADR, безпека, відкат релізу, опис пайплайна, [метрики](docs/metrics.md) і [ретро](docs/retro.md) за семестр.
 
 ### Карта репозиторію
 
@@ -172,7 +172,7 @@ Dockerfile          збирання образу сервісу
 requirements.txt    точні версії залежностей, які їдуть в образ
 CHANGELOG.md        історія версій для того, хто оновлюється
 SECURITY.md         політика безпеки: як повідомити про вразливість
-docs/               документація: runbook, ADR, безпека, відкат, опис пайплайна
+docs/               документація: runbook, ADR, безпека, відкат, пайплайн, метрики, ретро
 .github/workflows/  перевірки в GitHub Actions, AI-рев'ю pull request і збирання сайту документації
 ```
 
